@@ -1,0 +1,222 @@
+"use client";
+
+import React, { useState } from 'react';
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Search, Database, Network, ArrowRight, User, LayoutDashboard, AlertCircle, Loader2 } from 'lucide-react';
+import { naturalLanguageLineageQuery } from '@/ai/flows/natural-language-lineage-query';
+import { getLineage, LineageResult, keywordFallback } from '@/lib/mock-lineage';
+import { Separator } from "@/components/ui/separator";
+
+export function SearchInterface() {
+  const [query, setQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState<LineageResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+
+    setIsLoading(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      // Step 1: AI extraction
+      let aiResponse = await naturalLanguageLineageQuery({ question: query });
+      
+      // Step 2: Fallback if AI fails or returns nothing
+      if (!aiResponse.tableName) {
+        aiResponse = keywordFallback(query);
+      }
+
+      if (!aiResponse.tableName) {
+        setError("Couldn't identify a table in your question. Try 'what uses customers.ltv?'");
+        setIsLoading(false);
+        return;
+      }
+
+      // Step 3: Fetch Lineage
+      const lineageData = await getLineage(aiResponse.tableName, aiResponse.columnName);
+      
+      if (!lineageData) {
+        setError(`Table '${aiResponse.tableName}' not found in our metadata catalog.`);
+      } else {
+        setResult(lineageData);
+      }
+    } catch (err) {
+      console.error(err);
+      setError("An unexpected error occurred while analyzing the data lineage.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-5xl mx-auto space-y-8 px-4">
+      {/* Search Section */}
+      <div className="relative group">
+        <form onSubmit={handleSearch} className="flex gap-2 p-2 bg-card rounded-xl border-2 lineage-pulse shadow-2xl">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
+            <Input 
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Ask anything... e.g., 'what uses customers.ltv?'" 
+              className="bg-transparent border-none pl-12 h-14 text-lg focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/50"
+              disabled={isLoading}
+            />
+          </div>
+          <Button 
+            type="submit" 
+            className="h-14 px-8 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg transition-all"
+            disabled={isLoading || !query.trim()}
+          >
+            {isLoading ? <Loader2 className="animate-spin" /> : "Trace Lineage"}
+          </Button>
+        </form>
+        <div className="absolute -bottom-6 left-4 flex gap-4 text-xs text-muted-foreground">
+          <span>Try: "downstream of orders"</span>
+          <span>"what depends on customers.ltv?"</span>
+          <span>"owner of raw_sales_data"</span>
+        </div>
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <Card className="border-destructive/50 bg-destructive/10">
+          <CardContent className="pt-6 flex items-center gap-3 text-destructive">
+            <AlertCircle className="w-5 h-5" />
+            <p className="font-medium">{error}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Results Section */}
+      {result && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {/* Main Entity Summary */}
+          <Card className="md:col-span-3 border-accent/20 lineage-gradient overflow-hidden">
+            <CardHeader className="pb-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <Badge className="bg-accent text-accent-foreground mb-2">Target Table</Badge>
+                  <CardTitle className="text-4xl flex items-center gap-2">
+                    <Database className="w-8 h-8 text-primary" />
+                    {result.tableName}
+                    {result.columnName && (
+                      <>
+                        <span className="text-muted-foreground">.</span>
+                        <span className="text-accent">{result.columnName}</span>
+                      </>
+                    )}
+                  </CardTitle>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs text-muted-foreground block mb-1">DATA OWNER</span>
+                  <div className="flex items-center gap-2 bg-secondary/50 px-3 py-1.5 rounded-full border border-border">
+                    <User className="w-4 h-4 text-accent" />
+                    <span className="text-sm font-medium">{result.owner}</span>
+                  </div>
+                </div>
+              </div>
+            </CardHeader>
+          </Card>
+
+          {/* Upstream Dependencies */}
+          <Card className="bg-secondary/20 border-border">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Network className="w-5 h-5 text-muted-foreground rotate-180" />
+                Upstream
+              </CardTitle>
+              <CardDescription>Sources feeding this table</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {result.upstream.length > 0 ? (
+                result.upstream.map((entity) => (
+                  <div key={entity.id} className="group p-3 bg-card border border-border rounded-lg hover:border-accent/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <Database className="w-4 h-4 text-primary" />
+                      <span className="font-mono text-sm">{entity.name}</span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground italic">No upstream dependencies found.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Downstream Dependencies */}
+          <Card className="bg-secondary/20 border-border">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Network className="w-5 h-5 text-accent" />
+                Downstream
+              </CardTitle>
+              <CardDescription>Tables using this data</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {result.downstream.length > 0 ? (
+                result.downstream.map((entity) => (
+                  <div key={entity.id} className="group p-3 bg-card border border-border rounded-lg hover:border-accent/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <Database className="w-4 h-4 text-primary" />
+                      <span className="font-mono text-sm">{entity.name}</span>
+                      <ArrowRight className="w-3 h-3 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground italic">No downstream dependencies found.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Linked Dashboards */}
+          <Card className="bg-secondary/20 border-border">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <LayoutDashboard className="w-5 h-5 text-accent" />
+                Impacted Dashboards
+              </CardTitle>
+              <CardDescription>End-user reporting tools</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {result.dashboards.length > 0 ? (
+                result.dashboards.map((entity) => (
+                  <div key={entity.id} className="group p-3 bg-card border border-border rounded-lg hover:border-accent/50 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <LayoutDashboard className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-medium">{entity.name}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2 line-clamp-1">{entity.description}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground italic">No linked dashboards discovered.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!result && !isLoading && !error && (
+        <div className="text-center py-20 animate-in fade-in duration-1000">
+          <div className="inline-block p-6 rounded-full bg-secondary/30 mb-6">
+            <Network className="w-16 h-16 text-muted-foreground/30" />
+          </div>
+          <h2 className="text-2xl font-semibold mb-2 text-muted-foreground">Ask Lineage Whisperer</h2>
+          <p className="text-muted-foreground max-w-md mx-auto">
+            Get instant visibility into your data flow. Ask questions in plain English to see upstream sources and downstream impact.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
