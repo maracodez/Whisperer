@@ -1,4 +1,6 @@
+
 import { SearchInterface } from "@/components/lineage/SearchInterface";
+import { ConnectionDialog } from "@/components/lineage/ConnectionDialog";
 import { Database, Zap, Shield, Search } from "lucide-react";
 
 export default function Home() {
@@ -22,9 +24,7 @@ export default function Home() {
           <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Catalog</a>
           <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Workflows</a>
           <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Settings</a>
-          <button className="bg-secondary px-4 py-2 rounded-lg text-sm font-medium border border-border hover:bg-secondary/80 transition-colors">
-            Connect OpenMetadata
-          </button>
+          <ConnectionDialog />
         </div>
       </nav>
 

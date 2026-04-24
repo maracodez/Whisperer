@@ -1,0 +1,25 @@
+
+{
+  "entities": {
+    "OMConfig": {
+      "title": "OpenMetadata Configuration",
+      "description": "Stores the connection details for the OpenMetadata instance.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "description": "The OpenMetadata API URL." },
+        "token": { "type": "string", "description": "The OpenMetadata API Token (JWT)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["url", "token"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "settings/openmetadata": {
+      "schema": "#/backend/entities/OMConfig",
+      "description": "Global configuration for OpenMetadata connection."
+    }
+  }
+}
