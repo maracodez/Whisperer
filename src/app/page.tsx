@@ -1,4 +1,3 @@
-
 import { SearchInterface } from "@/components/lineage/SearchInterface";
 import { ConnectionDialog } from "@/components/lineage/ConnectionDialog";
 import { Database, Zap, Shield, Search } from "lucide-react";
@@ -81,7 +80,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="container mx-auto px-6 mt-32 pt-12 border-t border-border/30 text-center">
         <p className="text-sm text-muted-foreground/50">
-          Lineage Whisperer &copy; 2024. Built for the OpenMetadata Hackathon.
+          Lineage Whisperer &copy; 2026. Built for the OpenMetadata Hackathon.
         </p>
       </footer>
     </main>
