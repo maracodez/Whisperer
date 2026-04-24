@@ -1,3 +1,4 @@
+
 export type Entity = {
   id: string;
   name: string;
@@ -81,51 +82,54 @@ const COLUMN_LINEAGE: LineageEdge[] = [
 ];
 
 export async function getLineage(table: string, column: string): Promise<LineageResult | null> {
-  const targetKey = column ? `${table}.${column}` : table;
+  const normalizedTable = table.toLowerCase();
+  const normalizedColumn = column?.toLowerCase();
+  
+  const targetKey = normalizedColumn ? `${normalizedTable}.${normalizedColumn}` : normalizedTable;
   
   // Find downstream entities
   const downstream = COLUMN_LINEAGE
-    .filter(edge => edge.from === targetKey)
+    .filter(edge => edge.from.toLowerCase() === targetKey || edge.from.toLowerCase().startsWith(`${normalizedTable}.`))
     .map(edge => {
-      const entityKey = edge.to.split('.')[0];
+      const entityKey = edge.to.split('.')[0].toLowerCase();
       return MOCK_ENTITIES[entityKey];
     })
     .filter(Boolean);
 
   // Find upstream entities
   const upstream = COLUMN_LINEAGE
-    .filter(edge => edge.to === targetKey || edge.to.startsWith(`${table}.`))
+    .filter(edge => edge.to.toLowerCase() === targetKey || edge.to.toLowerCase().startsWith(`${normalizedTable}.`))
     .map(edge => {
-      const entityKey = edge.from.split('.')[0];
+      const entityKey = edge.from.split('.')[0].toLowerCase();
       return MOCK_ENTITIES[entityKey];
     })
     .filter(Boolean);
 
-  const mainTable = MOCK_ENTITIES[table];
+  const mainTable = MOCK_ENTITIES[normalizedTable];
   if (!mainTable) return null;
 
   const dashboards = downstream.filter(e => e.type === 'dashboard');
   const downstreamTables = downstream.filter(e => e.type === 'table');
 
   return {
-    tableName: table,
-    columnName: column,
-    upstream: Array.from(new Set(upstream)),
-    downstream: Array.from(new Set(downstreamTables)),
-    dashboards: Array.from(new Set(dashboards)),
+    tableName: normalizedTable,
+    columnName: normalizedColumn,
+    upstream: Array.from(new Map(upstream.map(e => [e.id, e])).values()),
+    downstream: Array.from(new Map(downstreamTables.map(e => [e.id, e])).values()),
+    dashboards: Array.from(new Map(dashboards.map(e => [e.id, e])).values()),
     owner: mainTable.owner
   };
 }
 
 export function keywordFallback(question: string): { tableName: string; columnName: string } {
-  const words = question.toLowerCase().split(/[\s.?]+/);
+  const words = question.toLowerCase().split(/[\s,?/!]+/);
   const knownTables = Object.keys(MOCK_ENTITIES);
   
   let tableName = '';
   let columnName = '';
 
-  // Simple dots split
   for (const word of words) {
+    // Check for dot notation: table.column
     if (word.includes('.')) {
       const parts = word.split('.');
       if (knownTables.includes(parts[0])) {
@@ -134,6 +138,7 @@ export function keywordFallback(question: string): { tableName: string; columnNa
         break;
       }
     }
+    // Check for direct table mention
     if (knownTables.includes(word)) {
       tableName = word;
     }

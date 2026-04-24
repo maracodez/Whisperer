@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -8,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Database, Network, ArrowRight, User, LayoutDashboard, AlertCircle, Loader2 } from 'lucide-react';
 import { naturalLanguageLineageQuery } from '@/ai/flows/natural-language-lineage-query';
 import { getLineage, LineageResult, keywordFallback } from '@/lib/mock-lineage';
-import { Separator } from "@/components/ui/separator";
 
 export function SearchInterface() {
   const [query, setQuery] = useState('');
@@ -25,31 +25,42 @@ export function SearchInterface() {
     setResult(null);
 
     try {
-      // Step 1: AI extraction
-      let aiResponse = await naturalLanguageLineageQuery({ question: query });
+      let tableName = '';
+      let columnName = '';
+
+      // Step 1: Try AI extraction first
+      try {
+        const aiResponse = await naturalLanguageLineageQuery({ question: query });
+        tableName = aiResponse.tableName;
+        columnName = aiResponse.columnName;
+      } catch (aiErr) {
+        console.warn("AI extraction failed, falling back to keyword matching:", aiErr);
+      }
       
-      // Step 2: Fallback if AI fails or returns nothing
-      if (!aiResponse.tableName) {
-        aiResponse = keywordFallback(query);
+      // Step 2: Fallback to keyword matching if AI failed or found nothing
+      if (!tableName) {
+        const fallback = keywordFallback(query);
+        tableName = fallback.tableName;
+        columnName = fallback.columnName;
       }
 
-      if (!aiResponse.tableName) {
+      if (!tableName) {
         setError("Couldn't identify a table in your question. Try 'what uses customers.ltv?'");
         setIsLoading(false);
         return;
       }
 
       // Step 3: Fetch Lineage
-      const lineageData = await getLineage(aiResponse.tableName, aiResponse.columnName);
+      const lineageData = await getLineage(tableName, columnName);
       
       if (!lineageData) {
-        setError(`Table '${aiResponse.tableName}' not found in our metadata catalog.`);
+        setError(`Table '${tableName}' not found in our metadata catalog. Try 'orders' or 'customers'.`);
       } else {
         setResult(lineageData);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError("An unexpected error occurred while analyzing the data lineage.");
+      setError(err?.message || "An unexpected error occurred while analyzing the data lineage.");
     } finally {
       setIsLoading(false);
     }
@@ -81,7 +92,7 @@ export function SearchInterface() {
         <div className="absolute -bottom-6 left-4 flex gap-4 text-xs text-muted-foreground">
           <span>Try: "downstream of orders"</span>
           <span>"what depends on customers.ltv?"</span>
-          <span>"owner of raw_sales_data"</span>
+          <span>"raw_sales_data"</span>
         </div>
       </div>
 
@@ -89,7 +100,7 @@ export function SearchInterface() {
       {error && (
         <Card className="border-destructive/50 bg-destructive/10">
           <CardContent className="pt-6 flex items-center gap-3 text-destructive">
-            <AlertCircle className="w-5 h-5" />
+            <AlertCircle className="w-5 h-5 shrink-0" />
             <p className="font-medium">{error}</p>
           </CardContent>
         </Card>
@@ -101,10 +112,10 @@ export function SearchInterface() {
           {/* Main Entity Summary */}
           <Card className="md:col-span-3 border-accent/20 lineage-gradient overflow-hidden">
             <CardHeader className="pb-4">
-              <div className="flex justify-between items-start">
+              <div className="flex flex-col md:flex-row justify-between items-start gap-4">
                 <div>
                   <Badge className="bg-accent text-accent-foreground mb-2">Target Table</Badge>
-                  <CardTitle className="text-4xl flex items-center gap-2">
+                  <CardTitle className="text-4xl flex items-center gap-2 flex-wrap">
                     <Database className="w-8 h-8 text-primary" />
                     {result.tableName}
                     {result.columnName && (
