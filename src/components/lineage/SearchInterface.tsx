@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -9,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Database, Network, ArrowRight, User, LayoutDashboard, AlertCircle, Loader2 } from 'lucide-react';
 import { naturalLanguageLineageQuery } from '@/ai/flows/natural-language-lineage-query';
 import { getLineage, LineageResult, keywordFallback } from '@/lib/mock-lineage';
+import { cn } from '@/lib/utils';
 
 export function SearchInterface() {
   const [query, setQuery] = useState('');
@@ -28,7 +28,6 @@ export function SearchInterface() {
       let tableName = '';
       let columnName = '';
 
-      // Step 1: Try AI extraction first
       try {
         const aiResponse = await naturalLanguageLineageQuery({ question: query });
         tableName = aiResponse.tableName;
@@ -37,7 +36,6 @@ export function SearchInterface() {
         console.warn("AI extraction failed, falling back to keyword matching:", aiErr);
       }
       
-      // Step 2: Fallback to keyword matching if AI failed or found nothing
       if (!tableName) {
         const fallback = keywordFallback(query);
         tableName = fallback.tableName;
@@ -50,7 +48,6 @@ export function SearchInterface() {
         return;
       }
 
-      // Step 3: Fetch Lineage
       const lineageData = await getLineage(tableName, columnName);
       
       if (!lineageData) {
@@ -66,58 +63,63 @@ export function SearchInterface() {
     }
   };
 
+  const setExample = (text: string) => {
+    setQuery(text);
+  };
+
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-8 px-4">
+    <div className="w-full max-w-5xl mx-auto space-y-6 md:space-y-8">
       {/* Search Section */}
-      <div className="relative group mb-12 md:mb-8">
+      <div className="relative group mb-14 md:mb-10">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-2 p-2 bg-card rounded-xl border-2 lineage-pulse shadow-2xl">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
             <Input 
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Ask anything... e.g., 'what uses customers.ltv?'" 
-              className="bg-transparent border-none pl-12 h-14 text-lg focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/50"
+              className="bg-transparent border-none pl-12 h-12 md:h-14 text-base md:text-lg focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/50"
               disabled={isLoading}
             />
           </div>
           <Button 
             type="submit" 
-            className="h-14 px-8 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg transition-all"
+            className="h-12 md:h-14 px-8 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg transition-all"
             disabled={isLoading || !query.trim()}
           >
-            {isLoading ? <Loader2 className="animate-spin" /> : "Trace Lineage"}
+            {isLoading ? <Loader2 className="animate-spin mr-2" /> : null}
+            {isLoading ? "Analyzing..." : "Trace Lineage"}
           </Button>
         </form>
-        <div className="absolute -bottom-10 md:-bottom-6 left-4 flex flex-wrap gap-x-4 gap-y-1 text-[10px] md:text-xs text-muted-foreground">
-          <span className="font-medium text-accent/80">Try:</span>
-          <button type="button" onClick={() => setQuery("downstream of orders")} className="hover:text-primary transition-colors italic">"downstream of orders"</button>
-          <button type="button" onClick={() => setQuery("what depends on customers.ltv?")} className="hover:text-primary transition-colors italic">"what depends on customers.ltv?"</button>
-          <button type="button" onClick={() => setQuery("raw_sales_data")} className="hover:text-primary transition-colors italic">"raw_sales_data"</button>
+        <div className="absolute -bottom-12 md:-bottom-8 left-2 md:left-4 flex flex-wrap gap-x-3 md:gap-x-4 gap-y-1 text-[10px] md:text-xs text-muted-foreground">
+          <span className="font-bold text-accent/80 uppercase tracking-wider">Try:</span>
+          <button type="button" onClick={() => setExample("downstream of orders")} className="hover:text-primary transition-colors underline decoration-primary/20 underline-offset-2">"downstream of orders"</button>
+          <button type="button" onClick={() => setExample("what depends on customers.ltv?")} className="hover:text-primary transition-colors underline decoration-primary/20 underline-offset-2">"what depends on customers.ltv?"</button>
+          <button type="button" onClick={() => setExample("raw_sales_data")} className="hover:text-primary transition-colors underline decoration-primary/20 underline-offset-2">"raw_sales_data"</button>
         </div>
       </div>
 
       {/* Error Message */}
       {error && (
-        <Card className="border-destructive/50 bg-destructive/10">
-          <CardContent className="pt-6 flex items-center gap-3 text-destructive">
-            <AlertCircle className="w-5 h-5 shrink-0" />
-            <p className="font-medium">{error}</p>
+        <Card className="border-destructive/50 bg-destructive/10 animate-in fade-in zoom-in-95 duration-200">
+          <CardContent className="pt-6 flex items-start md:items-center gap-3 text-destructive">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 md:mt-0" />
+            <p className="font-medium text-sm md:text-base">{error}</p>
           </CardContent>
         </Card>
       )}
 
       {/* Results Section */}
       {result && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {/* Main Entity Summary */}
-          <Card className="md:col-span-3 border-accent/20 lineage-gradient overflow-hidden">
-            <CardHeader className="pb-4">
-              <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-                <div>
-                  <Badge className="bg-accent text-accent-foreground mb-2">Target Table</Badge>
-                  <CardTitle className="text-4xl flex items-center gap-2 flex-wrap">
-                    <Database className="w-8 h-8 text-primary" />
+          <Card className="col-span-1 md:col-span-3 border-accent/20 lineage-gradient overflow-hidden">
+            <CardHeader className="p-4 md:p-6 pb-6">
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                <div className="w-full">
+                  <Badge className="bg-accent text-accent-foreground mb-3">Target Table</Badge>
+                  <CardTitle className="text-2xl sm:text-3xl md:text-4xl flex items-center gap-2 flex-wrap break-all">
+                    <Database className="w-6 h-6 md:w-8 md:h-8 text-primary shrink-0" />
                     {result.tableName}
                     {result.columnName && (
                       <>
@@ -127,11 +129,11 @@ export function SearchInterface() {
                     )}
                   </CardTitle>
                 </div>
-                <div className="text-right">
-                  <span className="text-xs text-muted-foreground block mb-1">DATA OWNER</span>
-                  <div className="flex items-center gap-2 bg-secondary/50 px-3 py-1.5 rounded-full border border-border">
+                <div className="sm:text-right shrink-0">
+                  <span className="text-[10px] md:text-xs text-muted-foreground block mb-1 font-bold uppercase tracking-widest">Data Owner</span>
+                  <div className="flex items-center gap-2 bg-secondary/50 px-3 py-1.5 rounded-full border border-border whitespace-nowrap">
                     <User className="w-4 h-4 text-accent" />
-                    <span className="text-sm font-medium">{result.owner}</span>
+                    <span className="text-xs md:text-sm font-medium">{result.owner}</span>
                   </div>
                 </div>
               </div>
@@ -139,78 +141,77 @@ export function SearchInterface() {
           </Card>
 
           {/* Upstream Dependencies */}
-          <Card className="bg-secondary/20 border-border">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Network className="w-5 h-5 text-muted-foreground rotate-180" />
+          <Card className="bg-secondary/10 border-border/50">
+            <CardHeader className="p-4 md:p-6">
+              <CardTitle className="text-base md:text-lg flex items-center gap-2">
+                <Network className="w-4 h-4 md:w-5 md:h-5 text-muted-foreground rotate-180" />
                 Upstream
               </CardTitle>
-              <CardDescription>Sources feeding this table</CardDescription>
+              <CardDescription className="text-xs md:text-sm">Sources feeding this table</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-4 md:p-6 pt-0 space-y-3">
               {result.upstream.length > 0 ? (
                 result.upstream.map((entity) => (
-                  <div key={entity.id} className="group p-3 bg-card border border-border rounded-lg hover:border-accent/50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <Database className="w-4 h-4 text-primary" />
-                      <span className="font-mono text-sm">{entity.name}</span>
+                  <div key={entity.id} className="group p-3 bg-card border border-border/50 rounded-lg hover:border-accent/40 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <Database className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span className="font-mono text-xs md:text-sm truncate">{entity.name}</span>
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground italic">No upstream dependencies found.</p>
+                <p className="text-xs md:text-sm text-muted-foreground italic">No upstream sources found.</p>
               )}
             </CardContent>
           </Card>
 
           {/* Downstream Dependencies */}
-          <Card className="bg-secondary/20 border-border">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Network className="w-5 h-5 text-accent" />
+          <Card className="bg-secondary/10 border-border/50">
+            <CardHeader className="p-4 md:p-6">
+              <CardTitle className="text-base md:text-lg flex items-center gap-2">
+                <Network className="w-4 h-4 md:w-5 md:h-5 text-accent" />
                 Downstream
               </CardTitle>
-              <CardDescription>Tables using this data</CardDescription>
+              <CardDescription className="text-xs md:text-sm">Tables using this data</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-4 md:p-6 pt-0 space-y-3">
               {result.downstream.length > 0 ? (
                 result.downstream.map((entity) => (
-                  <div key={entity.id} className="group p-3 bg-card border border-border rounded-lg hover:border-accent/50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <Database className="w-4 h-4 text-primary" />
-                      <span className="font-mono text-sm">{entity.name}</span>
-                      <ArrowRight className="w-3 h-3 ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div key={entity.id} className="group p-3 bg-card border border-border/50 rounded-lg hover:border-accent/40 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <Database className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span className="font-mono text-xs md:text-sm truncate">{entity.name}</span>
+                      <ArrowRight className="w-3 h-3 ml-auto opacity-0 group-hover:opacity-100 transition-opacity hidden md:block" />
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground italic">No downstream dependencies found.</p>
+                <p className="text-xs md:text-sm text-muted-foreground italic">No downstream dependencies.</p>
               )}
             </CardContent>
           </Card>
 
           {/* Linked Dashboards */}
-          <Card className="bg-secondary/20 border-border">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <LayoutDashboard className="w-5 h-5 text-accent" />
-                Impacted Dashboards
+          <Card className="bg-secondary/10 border-border/50">
+            <CardHeader className="p-4 md:p-6">
+              <CardTitle className="text-base md:text-lg flex items-center gap-2">
+                <LayoutDashboard className="w-4 h-4 md:w-5 md:h-5 text-accent" />
+                Dashboards
               </CardTitle>
-              <CardDescription>End-user reporting tools</CardDescription>
+              <CardDescription className="text-xs md:text-sm">Impacted reporting tools</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-4 md:p-6 pt-0 space-y-3">
               {result.dashboards.length > 0 ? (
                 result.dashboards.map((entity) => (
-                  <div key={entity.id} className="group p-3 bg-card border border-border rounded-lg hover:border-accent/50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <LayoutDashboard className="w-4 h-4 text-primary" />
-                      <span className="text-sm font-medium">{entity.name}</span>
+                  <div key={entity.id} className="group p-3 bg-card border border-border/50 rounded-lg hover:border-accent/40 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <LayoutDashboard className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span className="text-xs md:text-sm font-medium truncate">{entity.name}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-2 line-clamp-1">{entity.description}</p>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground italic">No linked dashboards discovered.</p>
+                <p className="text-xs md:text-sm text-muted-foreground italic">No linked dashboards found.</p>
               )}
             </CardContent>
           </Card>
@@ -219,12 +220,12 @@ export function SearchInterface() {
 
       {/* Empty State */}
       {!result && !isLoading && !error && (
-        <div className="text-center py-20 animate-in fade-in duration-1000">
-          <div className="inline-block p-6 rounded-full bg-secondary/30 mb-6">
-            <Network className="w-16 h-16 text-muted-foreground/30" />
+        <div className="text-center py-12 md:py-20 animate-in fade-in duration-1000">
+          <div className="inline-block p-5 md:p-6 rounded-full bg-secondary/30 mb-6">
+            <Network className="w-12 h-12 md:w-16 md:h-16 text-muted-foreground/30" />
           </div>
-          <h2 className="text-2xl font-semibold mb-2 text-muted-foreground">Ask Lineage Whisperer</h2>
-          <p className="text-muted-foreground max-w-md mx-auto">
+          <h2 className="text-xl md:text-2xl font-semibold mb-2 text-muted-foreground">Ask Lineage Whisperer</h2>
+          <p className="text-sm md:text-base text-muted-foreground max-w-sm md:max-w-md mx-auto px-4">
             Get instant visibility into your data flow. Ask questions in plain English to see upstream sources and downstream impact.
           </p>
         </div>
