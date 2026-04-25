@@ -69,8 +69,8 @@ export function SearchInterface() {
   return (
     <div className="w-full max-w-5xl mx-auto space-y-8 px-4">
       {/* Search Section */}
-      <div className="relative group">
-        <form onSubmit={handleSearch} className="flex gap-2 p-2 bg-card rounded-xl border-2 lineage-pulse shadow-2xl">
+      <div className="relative group mb-12 md:mb-8">
+        <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-2 p-2 bg-card rounded-xl border-2 lineage-pulse shadow-2xl">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
             <Input 
@@ -89,10 +89,11 @@ export function SearchInterface() {
             {isLoading ? <Loader2 className="animate-spin" /> : "Trace Lineage"}
           </Button>
         </form>
-        <div className="absolute -bottom-6 left-4 flex gap-4 text-xs text-muted-foreground">
-          <span>Try: "downstream of orders"</span>
-          <span>"what depends on customers.ltv?"</span>
-          <span>"raw_sales_data"</span>
+        <div className="absolute -bottom-10 md:-bottom-6 left-4 flex flex-wrap gap-x-4 gap-y-1 text-[10px] md:text-xs text-muted-foreground">
+          <span className="font-medium text-accent/80">Try:</span>
+          <button type="button" onClick={() => setQuery("downstream of orders")} className="hover:text-primary transition-colors italic">"downstream of orders"</button>
+          <button type="button" onClick={() => setQuery("what depends on customers.ltv?")} className="hover:text-primary transition-colors italic">"what depends on customers.ltv?"</button>
+          <button type="button" onClick={() => setQuery("raw_sales_data")} className="hover:text-primary transition-colors italic">"raw_sales_data"</button>
         </div>
       </div>
 
