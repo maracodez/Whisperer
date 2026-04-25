@@ -1,8 +1,7 @@
+
 import { SearchInterface } from "@/components/lineage/SearchInterface";
-import { ConnectionDialog } from "@/components/lineage/ConnectionDialog";
-import { Database, Zap, Shield, Search, Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Navbar } from "@/components/layout/Navbar";
+import { Zap, Shield, Search } from "lucide-react";
 
 export default function Home() {
   return (
@@ -11,50 +10,7 @@ export default function Home() {
       <div className="absolute top-0 right-0 w-[300px] md:w-[500px] h-[300px] md:h-[500px] bg-primary/5 rounded-full blur-[80px] md:blur-[100px] -translate-y-1/2 translate-x-1/2" />
       <div className="absolute bottom-0 left-0 w-[200px] md:w-[300px] h-[200px] md:h-[300px] bg-accent/5 rounded-full blur-[60px] md:blur-[80px] translate-y-1/2 -translate-x-1/2" />
 
-      {/* Header */}
-      <nav className="container mx-auto px-4 md:px-6 py-6 md:py-8 flex justify-between items-center relative z-10">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 md:w-10 md:h-10 bg-primary rounded-lg flex items-center justify-center">
-            <Database className="text-background w-5 h-5 md:w-6 md:h-6" />
-          </div>
-          <span className="text-lg md:text-xl font-bold tracking-tight text-foreground">
-            Lineage <span className="text-accent">Whisperer</span>
-          </span>
-        </div>
-        
-        {/* Desktop Nav */}
-        <div className="hidden md:flex gap-8 items-center">
-          <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Catalog</a>
-          <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Workflows</a>
-          <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Settings</a>
-          <ConnectionDialog />
-        </div>
-
-        {/* Mobile Nav */}
-        <div className="md:hidden flex items-center gap-2">
-          <ConnectionDialog />
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <Menu className="w-6 h-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-[280px] bg-card border-border">
-              <SheetHeader className="text-left mb-8">
-                <SheetTitle className="flex items-center gap-2">
-                  <Database className="w-5 h-5 text-primary" />
-                  Lineage Whisperer
-                </SheetTitle>
-              </SheetHeader>
-              <div className="flex flex-col gap-6">
-                <a href="#" className="text-lg font-medium hover:text-primary transition-colors">Catalog</a>
-                <a href="#" className="text-lg font-medium hover:text-primary transition-colors">Workflows</a>
-                <a href="#" className="text-lg font-medium hover:text-primary transition-colors">Settings</a>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* Hero Content */}
       <section className="container mx-auto px-4 md:px-6 pt-10 md:pt-16 pb-12 text-center relative z-10">
